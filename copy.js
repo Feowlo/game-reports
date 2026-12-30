@@ -90,7 +90,7 @@ export async function copy(server, pages, folder, { get = fetch, mirror = "" } =
   }
 
   const kept = had("kept.json", {}), before = new Map(had("all.json", { games: [] }).games.map((game) => [game.id, game])), out = new Set([...gone, ...hidden]);
-  const now = {}, there = new Map(), stay = (title) => (there.set(title, before.get(title)), now[title] = kept[title]);
+  const now = {}, there = new Map(), more = [], stay = (title) => (there.set(title, before.get(title)), now[title] = kept[title]);
   const listed = new Set(games.map((game) => game.id)), stays = [...before.keys()].filter((title) => !listed.has(title) && !out.has(title));
   stays.forEach(stay);
   if (stays.length) console.log(`${stays.length} games are missing at the server, but not as removed: they stay`);
@@ -101,6 +101,7 @@ export async function copy(server, pages, folder, { get = fetch, mirror = "" } =
         const text = await ask(`/v1/game/${title}.json`), missing = old ? lost(old, gameIn(text, title)) : (gameIn(text, title), []);
         if (missing.length) {
           console.log(`${title}: ${missing.length} reports are missing at the server, but not as removed: it stays as it was`);
+          more.push(title);
           return void stay(title);
         }
         put(text, "game", `${title}.json`);
@@ -116,6 +117,8 @@ export async function copy(server, pages, folder, { get = fetch, mirror = "" } =
   for (const name of existsSync(at("game")) ? readdirSync(at("game")) : []) if (!there.has(name.slice(0, -5))) rmSync(at("game", name));
 
   put(JSON.stringify({ games: [...there.values()].sort((a, b) => (a.id < b.id ? -1 : 1)) }) + "\n", "all.json");
+  // What only this mirror still has, without a word that it was removed: whole games, and games of which it has more reports.
+  put(JSON.stringify({ games: stays.map((title) => before.get(title)), reports: more.sort() }) + "\n", "extra.json");
   put(notice, "notice.json"), put(JSON.stringify({ closed: false, gone, hidden }) + "\n", "gone.json"), put(JSON.stringify(now), "kept.json");
   page(false);
   return there.size;

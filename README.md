@@ -1,7 +1,7 @@
 # How well games run: the mirror
 
 A copy of what players of Tengu report at <https://compat.feowlo.workers.dev>, for the times when that is down: <https://feowlo.github.io/game-reports>.
-Every few hours it is made anew from what the server has; a game or a report that was removed there is removed here with it, and nothing of older copies is
+Every hour it is made anew from what the server has; a game or a report that was removed there is removed here with it, and nothing of older copies is
 kept. New reports and the form for rights holders are only at the server.
 
 The reports come from players and from their consoles, not from us, and are not checked. There are no games here, and no links to any. For rights holders: the

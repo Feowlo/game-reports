@@ -24,7 +24,7 @@ const RESULT = { works: "Works well", playable: "Playable, with problems", start
 const MEANS = { works: "It can be played, and nothing gets in the way.", playable: "It can be played, but something is wrong.", starts: "Something comes up, but it cannot be played.", no: "Nothing comes up, or it closes at once." };
 const PROBLEM = { picture: "Picture", sound: "Sound", slow: "Too slow", stutter: "Short stops", freezes: "Freezes", crashes: "Crashes", controls: "Controls", vibration: "Vibration", saving: "Saving", rooms: "Online rooms", other: "Something else" };
 const CRASH = { signal: "The game crashed", memory: "Out of memory", graphics: "Graphics error", game: "The game closed itself with an error", hang: "It stopped answering", other: "A crash" };
-const SOON = ["in the first minute", "in the first ten minutes", "in the first hour", "after more than an hour"];
+const SOON = ["in the first minute", "after 1 to 5 minutes", "after 5 to 15 minutes", "after 15 to 30 minutes", "after 30 to 60 minutes", "after 1 to 2 hours", "after 2 to 5 hours", "after more than 5 hours"];
 const REASON = { "": "What is wrong with it?", offensive: "It is offensive", personal: "It says something about a person", advertising: "It is advertising, or nonsense" };
 const nameOf = (game) => game.name || "Name not known yet";
 const versionOf = (version) => (version ? `Version ${version}` : "Version not known");
@@ -41,10 +41,23 @@ async function askAt(place, path, body) {
   if (answer?.ok && said) return said;
   if (said?.why === "closed" || said?.why === "off") throw new Closed(said.text);
   const down = !answer || answer.status >= 500 || answer.status === 429 || !said;
-  throw Object.assign(new Error(said?.text || (body === undefined ? "The reports could not be reached. Try again later." : "This does not work at the moment. Try again later.")), { down });
+  throw Object.assign(new Error(said?.text || (body === undefined ? "The reports could not be reached. Try again later." : "This does not work at the moment. Try again later.")), { down, status: answer?.status });
 }
 // Reading goes on at the mirror when the server is down: it has the same files. (Not when it is closed: then the mirror is too.)
-let mirrored = 0;
+let mirrored = 0, extra = null;
+// What only the copy has: the server lost it, for nothing there says that it was removed. (Asked once, beside the rest.)
+const NONE = { games: [], reports: [] };
+const extras = () => (extra ??= (async () => {
+  try {
+    if (!MIRROR || mirrored > Date.now()) return NONE;
+    const { games, reports } = await askAt(MIRROR, "/v1/extra.json");
+    if (!games.length && !reports.length) return NONE;
+    const said = await askAt(SERVER, "/v1/gone.json"), out = new Set([...said.gone, ...said.hidden]);
+    return { games: games.filter((game) => !out.has(game.id)).map((game) => ({ ...game, copied: true })), reports: reports.filter((title) => !out.has(title)) };
+  } catch {
+    return NONE;
+  }
+})());
 async function ask(path, body) {
   if (body !== undefined) return askAt(SERVER, path, body);
   if (Date.now() > mirrored) {
@@ -53,13 +66,19 @@ async function ask(path, body) {
       $("copy").hidden = true;
       return said;
     } catch (error) {
+      const [, title] = /^\/v1\/game\/(\w+)\.json$/.exec(path) ?? [];
+      if (title && error.status === 404 && !error.down && (await extras()).games.some((game) => game.id === title)) return { ...(await askAt(MIRROR, path)), copied: true };
       if (!error.down || !MIRROR) throw error;
       mirrored = Date.now() + 300000;
     }
   }
-  const said = await askAt(MIRROR, path);
   $("copy").hidden = false;
-  return said;
+  try {
+    return await askAt(MIRROR, path);
+  } catch (error) {
+    if (error.status === 404) error.message = "This is not in the copy. Perhaps it is on the site itself: try again when that answers.";
+    throw error;
+  }
 }
 const send = async (what, said) => {
   const body = JSON.stringify(said);
@@ -96,7 +115,7 @@ const troubleRow = (one) => el("li", {}, el("div", { className: "top" }, el("b",
   el("span", { className: "facts" }, one.mods.length > 0 && el("span", {}, versionOf(one.version)), el("span", {}, `${one.said} of ${many(one.voices, "report")}`)));
 
 function card(game) {
-  return el("a", { className: "item", href: `#/${game.id}` }, el("span", { className: "name" }, nameOf(game)), !game.name && el("span", { className: "tag" }, game.id), result(game.status),
+  return el("a", { className: "item", href: `#/${game.id}` }, el("span", { className: "name" }, nameOf(game)), !game.name && el("span", { className: "tag" }, game.id), game.copied && el("span", { className: "quiet" }, "Only in the copy"), result(game.status),
     troubleCard(game),
     game.voices > 0 && el("span", { className: "facts" }, el("span", {}, versionOf(game.version)), game.app && el("span", {}, `Tengu ${game.app}${game.status === "few" ? "" : " or newer"}`)),
     el("span", { className: "facts" }, game.status === "few" && game.says && el("span", {}, `So far: ${RESULT[game.says] ?? ""}`), el("span", {}, many(game.voices, "report")), game.reports > game.voices && el("span", {}, `${game.reports.toLocaleString("en")} in all`), game.crashes > 0 && el("span", {}, `${many(game.crashes, "console")} crashed`)));
@@ -126,7 +145,8 @@ $("search").addEventListener("submit", (event) => (event.preventDefault(), event
 async function browse(mine) {
   if (!games) say("browse-said", "Loading…");
   try {
-    const all = (await ask("/v1/all.json")).games;
+    const all = (await ask("/v1/all.json")).games, there = new Set(all.map((game) => game.id));
+    all.push(...(await extras()).games.filter((game) => !there.has(game.id)));
     games = all.map((game) => ({ ...game, name: String(game.name) }));
     if (mine === turn) draw();
   } catch (error) {
@@ -149,7 +169,7 @@ const modsOf = ({ modded, mods }) => (!modded ? "no mods" : mods.length ? `with 
 function reportRow(one) {
   const row = el("li", {}, el("div", { className: "top" }, result(one.status), el("span", { className: "tag" }, `#${one.code}`)),
     one.problems.length > 0 && el("span", {}, one.problems.map((problem) => has(PROBLEM, problem)).join(", ")), one.note && el("p", { className: "note" }, one.note), one.hidden && el("p", { className: "quiet" }, "Its words are hidden until we have looked at them."),
-    el("span", { className: "facts" }, el("span", {}, versionOf(one.version)), el("span", {}, `Tengu ${one.app}`), el("span", {}, modsOf(one)), el("span", {}, when(one)), one.old && el("span", {}, "too old to count")));
+    el("span", { className: "facts" }, el("span", {}, versionOf(one.version)), el("span", {}, `Tengu ${one.app}`), el("span", {}, modsOf(one)), SOON[one.after] && el("span", {}, `first seen ${SOON[one.after]}`), el("span", {}, when(one)), one.old && el("span", {}, "too old to count")));
   if (!one.note) return row;
   const open = el("button", { type: "button", className: "link" }, "Something wrong with these words?"), box = el("div");
   open.addEventListener("click", () => {
@@ -167,7 +187,7 @@ function reportRow(one) {
 }
 function crashRow(one) {
   return el("li", {}, el("div", { className: "top" }, el("span", {}, has(CRASH, one.kind)), el("span", { className: "tag" }, `${many(one.people, "console")}, ${many(one.times, "time")}`)),
-    el("span", { className: "facts" }, el("span", {}, versionOf(one.version)), el("span", {}, `Tengu ${one.app}`), el("span", {}, modsOf(one)), el("span", {}, `at the earliest ${SOON[one.played] ?? SOON[0]}`), one.day > 0 && el("span", {}, `last on ${date(one.day)}`)),
+    el("span", { className: "facts" }, el("span", {}, versionOf(one.version)), el("span", {}, `Tengu ${one.app}`), el("span", {}, modsOf(one)), el("span", {}, `${one.people + one.times > 2 ? "at the earliest " : ""}${SOON[one.played] ?? SOON[0]}`), one.day > 0 && el("span", {}, `last on ${date(one.day)}`)),
     (one.place || one.signal > 0) && el("span", { className: "quiet mono" }, [one.signal > 0 && `signal ${one.signal}`, one.place].filter(Boolean).join(", ")));
 }
 
@@ -221,9 +241,13 @@ function addForm(game, versions) {
   status.box.addEventListener("change", () => (title.textContent = title.classList.toggle("must", picked("status")[0] === "playable") ? "What is wrong?" : "What is wrong, if anything?", wrong.box.classList.contains("lacks") && wrong.look()));
   const version = gameVersion([...new Set(game.versions.map((one) => one.version).filter(Boolean))].slice(0, 12)), app = tenguVersion(versions), mods = modChoice(game.mods), modded = choice("checkbox", "modded", "yes", "Mods were on");
   mods.box.hidden = true, modded.firstChild.addEventListener("change", (event) => (mods.box.hidden = !event.target.checked));
+  // (Of what works, and of what never starts, there is no such time.)
+  const first = el("select", {}, el("option", { value: "" }, "Not said"), SOON.map((text, step) => el("option", { value: String(step) }, step ? text[0].toUpperCase() + text.slice(1) : "At once, or in the first minute")));
+  const firstBox = el("label", { hidden: true }, "When did it first happen? (optional)", first);
+  form.addEventListener("change", () => (firstBox.hidden = picked("status")[0] === "no" || !(picked("problem").length || ["playable", "starts"].includes(picked("status")[0]))));
   const note = el("textarea", { maxLength: 300, placeholder: "Where in the game, and what you see" }), parts = [status, wrong, version, app, mods];
   form.addEventListener("submit", (event) => event.preventDefault());
-  form.append(el("p", { className: "quiet" }, must(""), " has to be filled in"), status.box, wrong.box, el("div", { className: "pair" }, version.box, app.box), el("fieldset", {}, modded, mods.box),
+  form.append(el("p", { className: "quiet" }, must(""), " has to be filled in"), status.box, wrong.box, firstBox, el("div", { className: "pair" }, version.box, app.box), el("fieldset", {}, modded, mods.box),
     el("label", {}, "A few words (optional)", note), el("p", { className: "quiet" }, notice.anonymous), go, said);
   does(go, said, async () => {
     const missing = parts.filter((one) => !one.box.hidden && !one.look());
@@ -233,7 +257,7 @@ function addForm(game, versions) {
       return "Not sent yet: what is marked in red is still missing.";
     }
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
-    const { code, shown } = await send("update", { id, title: game.id, version: version.value(), app: app.value(), mods: picked("modded").length ? mods.value() : [], status: picked("status")[0], problems: picked("problem"), note: note.value });
+    const { code, shown } = await send("update", { id, title: game.id, version: version.value(), app: app.value(), mods: picked("modded").length ? mods.value() : [], status: picked("status")[0], problems: picked("problem"), ...(!firstBox.hidden && first.value && { after: Number(first.value) }), note: note.value });
     form.replaceChildren(el("p", { role: "status" }, shown ? `Thank you. Your report #${code} appears here in about ten minutes.` : `Thank you. Your report #${code} is counted, but its words are not shown until we have looked at them.`));
     return "";
   });
@@ -252,12 +276,15 @@ async function openGame(id, mine) {
     if (mine === turn) inside.replaceChildren(el("div", { className: "nothing" }, el("h2", {}, "Not here"), el("p", { className: "quiet" }, error.message)));
     return;
   }
+  const more = mirrored > Date.now() ? [] : (await extras()).reports;
   if (mine !== turn) return;
   document.title = nameOf(game);
   const section = (title, text, list) => el("section", {}, el("h3", {}, title), text && el("p", { className: "quiet" }, text), list);
   inside.replaceChildren(el("div", { className: "head" }, el("h2", {}, nameOf(game)), el("span", { className: "tag" }, `Game ID ${game.id}`), result(game.status), el("p", { className: "quiet" }, why(game))),
+    game.copied ? el("p", { className: "card quiet" }, "This game is missing on the site at the moment. You see the copy of it.") : more.includes(game.id)
+      ? el("p", { className: "card quiet" }, "Some reports of this game are missing on the site at the moment. ", el("a", { href: `${MIRROR}/#/${game.id}` }, "The copy still has them"), ".") : "",
     game.trouble?.length > 0 ? section("Problems", "What at least 3 people tried and most of them had trouble with. When mods are named together, the same people used them together.", el("ul", { className: "lines" }, game.trouble.map(troubleRow))) : "",
-    addForm(game, versions),
+    game.copied ? "" : addForm(game, versions),
     section("By version", "", el("ul", { className: "lines versions" }, game.versions.map((one) => el("li", {}, el("b", {}, versionOf(one.version)), partOf("Without mods", one.plain), partOf("With mods", one.modded))))),
     section("All reports", game.said.length ? "Newest first, for every version." : "Nobody has said anything yet.", game.said.length > 0 && el("ul", { className: "lines" }, game.said.map(reportRow))),
     game.crashes.length > 0 ? section("Crashes", "Sent by the emulator when the game crashed. They do not change the result.", el("ul", { className: "lines" }, game.crashes.map(crashRow))) : "");

@@ -1,11 +1,10 @@
-# How well games run: the mirror
+# Tengu game reports (mirror)
 
-A copy of the community-maintained database at <https://compat.feowlo.workers.dev>, for the times when that is down: <https://feowlo.github.io/game-reports>.
-Every hour it is made anew from what the server has; a game or a report that was removed there is removed here with it, and nothing of older copies is
-kept. New reports and the form for rights holders are only at the server.
+This is the mirror of the community-maintained database of how games run on Tengu: <https://feowlo.github.io/game-reports>. The main site is <https://compat.feowlo.workers.dev>.
 
-The database is maintained by the community. Its reports come from players and from their consoles, not from us, and we do not check any of them. There are no games here, and no links to any. For rights holders: the
-form there, or feowlo@proton.me.
+The mirror updates every hour. Whatever is removed from the main site is removed here too. To send a report or use the form for rights holders, go to the main site.
+
+Reports come from players and their consoles, and we don't check them. There are no games here and no links to any. Rights holders can also write to feowlo@proton.me.
 
 The program and the page are free software under the GNU GPL, version 3 or later (`LICENSE`). The font is Montserrat, under the SIL Open Font License
 (`site/montserrat-licence.txt`).

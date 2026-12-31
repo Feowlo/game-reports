@@ -76,7 +76,7 @@ async function ask(path, body) {
   try {
     return await askAt(MIRROR, path);
   } catch (error) {
-    if (error.status === 404) error.message = "This is not in the copy. Perhaps it is on the site itself: try again when that answers.";
+    if (error.status === 404) error.message = "The mirror doesn't have this. Try again when the site is back.";
     throw error;
   }
 }
@@ -115,7 +115,7 @@ const troubleRow = (one) => el("li", {}, el("div", { className: "top" }, el("b",
   el("span", { className: "facts" }, one.mods.length > 0 && el("span", {}, versionOf(one.version)), el("span", {}, `${one.said} of ${many(one.voices, "report")}`)));
 
 function card(game) {
-  return el("a", { className: "item", href: `#/${game.id}` }, el("span", { className: "name" }, nameOf(game)), !game.name && el("span", { className: "tag" }, game.id), game.copied && el("span", { className: "quiet" }, "Only in the copy"), result(game.status),
+  return el("a", { className: "item", href: `#/${game.id}` }, el("span", { className: "name" }, nameOf(game)), !game.name && el("span", { className: "tag" }, game.id), game.copied && el("span", { className: "quiet" }, "Only on the mirror"), result(game.status),
     troubleCard(game),
     game.voices > 0 && el("span", { className: "facts" }, el("span", {}, versionOf(game.version)), game.app && el("span", {}, `Tengu ${game.app}${game.status === "few" ? "" : " or newer"}`)),
     el("span", { className: "facts" }, game.status === "few" && game.says && el("span", {}, `So far: ${RESULT[game.says] ?? ""}`), el("span", {}, many(game.voices, "report")), game.reports > game.voices && el("span", {}, `${game.reports.toLocaleString("en")} in all`), game.crashes > 0 && el("span", {}, `${many(game.crashes, "console")} crashed`)));
@@ -135,7 +135,7 @@ function draw() {
   $("more").hidden = some.length <= shown;
   $("empty").hidden = some.length > 0;
   say("empty-title", games.length ? "Nothing found" : "No games yet");
-  say("empty-text", games.length ? "Perhaps nobody reported this game yet. A game is added from the emulator, with its first report there." : "They come with the first reports from the emulator.");
+  say("empty-text", games.length ? "Nobody has reported this game yet. The first report has to come from Tengu." : "Games show up here after the first reports from Tengu.");
 }
 $("more").addEventListener("click", () => (shown += PAGE, draw()));
 $("order").addEventListener("change", draw);
@@ -172,16 +172,16 @@ const modsOf = ({ modded, mods }) => (!modded ? "no mods" : mods.length ? `with 
 
 function reportRow(one) {
   const row = el("li", {}, el("div", { className: "top" }, result(one.status), el("span", { className: "tag" }, `#${one.code}`)),
-    one.problems.length > 0 && el("span", {}, one.problems.map((problem) => has(PROBLEM, problem)).join(", ")), one.note && el("p", { className: "note" }, one.note), one.hidden && el("p", { className: "quiet" }, "Its words are hidden until we have looked at them."),
+    one.problems.length > 0 && el("span", {}, one.problems.map((problem) => has(PROBLEM, problem)).join(", ")), one.note && el("p", { className: "note" }, one.note), one.hidden && el("p", { className: "quiet" }, "The comment is hidden until we have looked at it."),
     el("span", { className: "facts" }, el("span", {}, versionOf(one.version)), el("span", {}, `Tengu ${one.app}`), el("span", {}, modsOf(one)), framesOf(one), settingsOf(one), SOON[one.after] && el("span", {}, `first seen ${SOON[one.after]}`), el("span", {}, when(one)), one.old && el("span", {}, "too old to count")));
   if (!one.note) return row;
-  const open = el("button", { type: "button", className: "link" }, "Something wrong with these words?"), box = el("div");
+  const open = el("button", { type: "button", className: "link" }, "Report this comment"), box = el("div");
   open.addEventListener("click", () => {
     const reason = el("select", { "aria-label": "What is wrong" }, Object.entries(REASON).map(([value, text]) => el("option", { value }, text))), go = el("button", { type: "button", disabled: true }, "Send"), said = el("p", { className: "said", role: "status" });
     reason.addEventListener("change", () => (go.disabled = !reason.value));
     does(go, said, async () => {
       await send("flag", { code: one.code, reason: reason.value });
-      box.replaceChildren(el("p", { className: "quiet", role: "status" }, "Thank you. The words are hidden when several people say so."));
+      box.replaceChildren(el("p", { className: "quiet", role: "status" }, "Thank you. The comment is hidden once several people have reported it."));
       return "";
     });
     open.remove(), box.append(el("div", { className: "flag" }, reason, go), said), reason.focus();
@@ -224,7 +224,7 @@ const tenguVersion = (versions) => {
 };
 // Those already named for this game, and a field for each other one.
 function modChoice(known) {
-  const typed = el("div"), more = el("button", { type: "button", className: "link" }, "Add one more"), others = el("div", { hidden: known.length > 0 }, el("p", { className: "quiet" }, "Its name, as the mod itself or its page says it"), typed, more);
+  const typed = el("div"), more = el("button", { type: "button", className: "link" }, "Add one more"), others = el("div", { hidden: known.length > 0 }, el("p", { className: "quiet" }, "The name as written in the mod or on its page"), typed, more);
   const add = () => typed.append(el("input", { type: "text", maxLength: 60, autocomplete: "off", placeholder: "Name of the mod", "aria-label": "Name of the mod" }));
   const another = known.length > 0 && choice("checkbox", "another", "yes", "Another one"), list = known.map((name) => choice("checkbox", "mod", name, name));
   const names = () => (others.hidden ? [] : [...typed.children].map((one) => one.value.trim())), picked = () => list.map((one) => one.firstChild).filter((one) => one.checked).map((one) => one.value);
@@ -234,8 +234,8 @@ function modChoice(known) {
   return { ...part([el("p", {}, must("Which ones?")), ...list, another, others], lacks), value: () => [...new Set([...picked(), ...names().filter(Boolean)])] };
 }
 function addForm(game, versions) {
-  if (!notice?.reporting || mirrored > Date.now()) return el("p", { className: "card quiet" }, "New reports are not taken in at the moment.");
-  if (!versions.length) return el("p", { className: "card quiet" }, "New reports cannot be sent at the moment: the list of Tengu's versions could not be loaded. Try again later.");
+  if (!notice?.reporting || mirrored > Date.now()) return el("p", { className: "card quiet" }, "You can't send reports at the moment.");
+  if (!versions.length) return el("p", { className: "card quiet" }, "You can't send reports at the moment because the list of Tengu versions didn't load. Try again later.");
   const form = el("form", { className: "add", noValidate: true }), said = el("p", { className: "said", role: "status" }), go = el("button", { type: "button", className: "main" }, "Send the report");
   const picked = (name) => [...form.querySelectorAll(`[name=${name}]:checked`)].map((one) => one.value);
   const status = part(el("fieldset", {}, el("legend", {}, must("How well does it run?")), Object.keys(MEANS).map((one) => choice("radio", "status", one, RESULT[one], MEANS[one]))), () => (picked("status").length ? "" : "Choose how well it runs."));
@@ -250,23 +250,23 @@ function addForm(game, versions) {
   const firstBox = el("label", { hidden: true }, "When did it first happen? (optional)", first);
   form.addEventListener("change", () => (firstBox.hidden = picked("status")[0] === "no" || !(picked("problem").length || ["playable", "starts"].includes(picked("status")[0]))));
   const frames = part(el("fieldset", {}, el("legend", {}, must("Was frame generation on?")), choice("radio", "frames", "off", "No"), choice("radio", "frames", "on", "Yes")), () => (picked("frames").length ? "" : "Say whether it was on."));
-  const target = el("select", {}, el("option", { value: "" }, "Not said"), [60, 90, 120].map((rate) => el("option", { value: String(rate) }, `${rate} Hz`))), targetBox = el("label", { hidden: true }, "Its target rate (optional)", target);
+  const target = el("select", {}, el("option", { value: "" }, "Not said"), [60, 90, 120].map((rate) => el("option", { value: String(rate) }, `${rate} Hz`))), targetBox = el("label", { hidden: true }, "Target rate (optional)", target);
   frames.box.addEventListener("change", () => (targetBox.hidden = picked("frames")[0] !== "on"));
   const settings = el("fieldset", {}, el("legend", {}, "Which risky settings were changed? (optional)"), Object.keys(SETTING).map((one) => choice("checkbox", "setting", one, SETTING[one])));
-  const note = el("textarea", { maxLength: 300, placeholder: "Where in the game, and what you see" }), parts = [status, wrong, version, app, mods, frames];
+  const note = el("textarea", { maxLength: 300, placeholder: "Where in the game, and what happens" }), parts = [status, wrong, version, app, mods, frames];
   form.addEventListener("submit", (event) => event.preventDefault());
   form.append(el("p", { className: "quiet" }, must(""), " has to be filled in"), status.box, wrong.box, firstBox, el("div", { className: "pair" }, version.box, app.box), el("fieldset", {}, modded, mods.box), frames.box, targetBox, settings,
-    el("label", {}, "A few words (optional)", note), el("p", { className: "quiet" }, notice.anonymous), go, said);
+    el("label", {}, "Comment (optional)", note), el("p", { className: "quiet" }, notice.anonymous), go, said);
   does(go, said, async () => {
     const missing = parts.filter((one) => !one.box.hidden && !one.look());
     if (missing.length) {
       const at = missing[0].box;
       ([...at.querySelectorAll("input, select")].find((one) => one.type === "text" && !one.closest("[hidden]")) ?? at.querySelector("input, select")).focus();
-      return "Not sent yet: what is marked in red is still missing.";
+      return "Not sent yet. Please fill in what's marked in red.";
     }
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
     const { code, shown } = await send("update", { id, title: game.id, version: version.value(), app: app.value(), mods: picked("modded").length ? mods.value() : [], status: picked("status")[0], problems: picked("problem"), ...(!firstBox.hidden && first.value && { after: Number(first.value) }), frames: picked("frames")[0] === "on", ...(!targetBox.hidden && target.value && { target: Number(target.value) }), ...(picked("setting").length && { settings: picked("setting") }), note: note.value });
-    form.replaceChildren(el("p", { role: "status" }, shown ? `Thank you. Your report #${code} appears here in about ten minutes.` : `Thank you. Your report #${code} is counted, but its words are not shown until we have looked at them.`));
+    form.replaceChildren(el("p", { role: "status" }, shown ? `Thank you. Your report #${code} appears here in about ten minutes.` : `Thank you. Your report #${code} counts, but the comment is hidden until we have looked at it.`));
     return "";
   });
   return el("details", { className: "card" }, el("summary", {}, el("b", {}, "Add your report")), el("p", { className: "quiet" }, "If you reported this version before, the new one takes its place."), form);
@@ -289,13 +289,13 @@ async function openGame(id, mine) {
   document.title = nameOf(game);
   const section = (title, text, list) => el("section", {}, el("h3", {}, title), text && el("p", { className: "quiet" }, text), list);
   inside.replaceChildren(el("div", { className: "head" }, el("h2", {}, nameOf(game)), el("span", { className: "tag" }, `Game ID ${game.id}`), result(game.status), el("p", { className: "quiet" }, why(game))),
-    game.copied ? el("p", { className: "card quiet" }, "This game is missing on the site at the moment. You see the copy of it.") : more.includes(game.id)
-      ? el("p", { className: "card quiet" }, "Some reports of this game are missing on the site at the moment. ", el("a", { href: `${MIRROR}/#/${game.id}` }, "The copy still has them"), ".") : "",
-    game.trouble?.length > 0 ? section("Problems", "What at least 3 people tried and most of them had trouble with. When mods are named together, the same people used them together.", el("ul", { className: "lines" }, game.trouble.map(troubleRow))) : "",
+    game.copied ? el("p", { className: "card quiet" }, "The site is missing this game at the moment, so this is the mirror's version.") : more.includes(game.id)
+      ? el("p", { className: "card quiet" }, "The site is missing some reports of this game at the moment. ", el("a", { href: `${MIRROR}/#/${game.id}` }, "See them on the mirror"), ".") : "",
+    game.trouble?.length > 0 ? section("Problems", "At least 3 people tried these, and most of them had problems. Mods listed together were used together.", el("ul", { className: "lines" }, game.trouble.map(troubleRow))) : "",
     game.copied ? "" : addForm(game, versions),
     section("By version", "", el("ul", { className: "lines versions" }, game.versions.map((one) => el("li", {}, el("b", {}, versionOf(one.version)), partOf("Without mods", one.plain), partOf("With mods", one.modded))))),
-    section("All reports", game.said.length ? "Newest first, for every version." : "Nobody has said anything yet.", game.said.length > 0 && el("ul", { className: "lines" }, game.said.map(reportRow))),
-    game.crashes.length > 0 ? section("Crashes", "Sent by the emulator when the game crashed. They do not change the result.", el("ul", { className: "lines" }, game.crashes.map(crashRow))) : "");
+    section("All reports", game.said.length ? "All versions, newest first." : "No reports yet.", game.said.length > 0 && el("ul", { className: "lines" }, game.said.map(reportRow))),
+    game.crashes.length > 0 ? section("Crashes", "Sent by Tengu when the game crashed. They don't change the result.", el("ul", { className: "lines" }, game.crashes.map(crashRow))) : "");
 }
 
 // ---- rights holders ----
@@ -303,7 +303,7 @@ async function openGame(id, mine) {
 const typed = (id) => $(id).value.trim().replace(/^#/, "").toUpperCase();
 does($("claim"), $("claim-said"), async () => {
   const missing = ["claim-title", "claim-text"].find((id) => !$(id).value.trim()) ?? (!$("claim-right").checked && "claim-right");
-  if (missing) return $(missing).focus(), "Not sent yet: fill in everything marked with *.";
+  if (missing) return $(missing).focus(), "Not sent yet. Please fill in everything marked with *.";
   const code = typed("claim-code");
   const said = await send("claim", { title: typed("claim-title"), ...(code && { code }), reason: $("claim-reason").value, claim: $("claim-text").value, answer: $("claim-answer").value, right: $("claim-right").checked });
   return `Received, number ${said.number}. ${said.hidden ? "It is hidden until we have looked at it." : "We will look at it."}`;

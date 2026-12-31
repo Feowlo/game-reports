@@ -23,10 +23,10 @@
 <main class="wide" id="page" tabindex="-1">
 <noscript><p class="card">This page needs JavaScript. The <a href="legal.html">notice and the page for rights holders</a> can be read without it.</p></noscript>
 
-<p class="card" id="copy" hidden>The site does not answer at the moment. You see a copy; adding a report works again later.</p>
+<p class="card" id="copy" hidden>The site is down at the moment, so this is the mirror. You can send reports again once it's back.</p>
 
 <section id="browse" hidden>
-  <p class="quiet lead">A community-maintained database of how games run on Tengu. Look up a game, or tell others how it runs for you. New games can only be added from Tengu itself.</p>
+  <p class="quiet lead">A community-maintained database of how games run on Tengu. Look up a game or add your own report. Games that aren't listed yet have to be reported from Tengu first.</p>
   <form id="search" role="search">
     <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#glass"/></svg>
     <input type="search" name="words" maxlength="60" aria-label="A game's name or ID" placeholder="Name or game ID" enterkeyhint="search" autocomplete="off">
@@ -51,31 +51,31 @@
 
 <section id="about" class="text" hidden>
   <h2>What is sent</h2>
-  <p>Two kinds of reports come from the emulator, and one from this page. None has a name, an account or a number of your console.</p>
-  <h3>When a game crashes</h3>
-  <p>The emulator can send this by itself. You are asked before, and can turn it off in its settings.</p>
-  <ul><li>which game, and its version</li><li>which version of Tengu</li><li>the names of the mods that were on</li><li>whether frame generation was on, and which settings that can cause problems were changed</li><li>what kind of crash, and at which place in the program</li><li>roughly how long the game had run</li></ul>
-  <h3>When you report a game yourself</h3>
-  <ul><li>which game, its version, and which version of Tengu</li><li>the mods that you say were on, whether frame generation was, and, if you say it, which risky settings were changed</li><li>how well it runs, what is wrong, and a few words if you want to</li></ul>
-  <p>Never sent: game files, saves, keys, pictures, what was in memory, or where files are on your console.</p>
-  <h3>What is shown</h3>
-  <p>A game's name is shown when 3 people sent the same one. Until then you see its ID. The name of a mod is shown when 3 people used it with that game; until then it only says “a mod”.</p>
+  <p>Reports come from Tengu and from this page. They don't have your name, an account or anything that identifies your console in them.</p>
+  <h3>Crash reports</h3>
+  <p>Tengu asks before it sends these. You can turn them off in its settings.</p>
+  <ul><li>the game and its version</li><li>your Tengu version</li><li>the names of the mods you had on</li><li>whether frame generation was on, and which risky settings you had changed</li><li>the kind of crash, and where in Tengu's code it happened</li><li>roughly how long you had played</li></ul>
+  <h3>Your own reports</h3>
+  <ul><li>the game, its version and your Tengu version</li><li>which mods you had on, whether frame generation was on, and which risky settings you had changed (optional)</li><li>how well the game runs, what is wrong, and a comment (optional)</li></ul>
+  <p>Game files, saves, keys, pictures, memory contents and file locations are never sent.</p>
+  <h3>Names</h3>
+  <p>A game's name appears once 3 people have sent the same one. Before that you only see its ID. A mod's name appears once 3 people have used it with that game. Before that it just says “a mod”.</p>
   <h3>How the result is worked out</h3>
   <ul>
-    <li>Each internet address has one voice for a version of a game, and the last thing it said counts.</li>
-    <li>With fewer than 3 voices there is no result yet, only what was said so far.</li>
-    <li>With 3 or more, the result is the middle one: about as many said better as said worse.</li>
-    <li>When 3 people have reported with a newer Tengu, reports from older ones do not count any more.</li>
-    <li>In the list a game shows the result of its newest version that has one, without mods; if none has, what was said of the newest version so far. A game's own page has all reports, with their dates.</li>
-    <li>Crashes are shown, but they alone never change the result.</li>
+    <li>Each internet address gets one vote per version of a game. A new report replaces your old one.</li>
+    <li>A result needs at least 3 votes. Until then you see what was said so far.</li>
+    <li>The result is the middle vote, so about as many people said better as said worse.</li>
+    <li>Once 3 people have reported with a newer Tengu, votes from older versions don't count anymore.</li>
+    <li>The list shows the newest version of a game that has a result without mods. If there is none, it shows what was said so far about the newest version. Open a game to see all its reports.</li>
+    <li>Crashes are listed, but don't change the result.</li>
   </ul>
   <h3>What is kept</h3>
-  <p>Your internet address is not stored. To give each address one voice, a scrambled value of it and the game is kept for 26 weeks; it does not show that two games were played by the same person. A report is deleted after a year, a crash after 26 weeks. We keep a private copy of what was public here. <a href="legal.html">More, and for rights holders</a></p>
+  <p>Your internet address isn't stored. To count votes, the site keeps a scrambled value of the address and the game for 26 weeks. It can't be used to tell that two games were played by the same person. Reports are deleted after a year, crashes after 26 weeks. We keep a private archive of what was public here. <a href="legal.html">Notice and rights holders</a></p>
 </section>
 
 <section id="rights" hidden>
   <h2>For rights holders</h2>
-  <p class="quiet">Does an entry have something of yours that may not be here? Say so, without an account. It is hidden until we have looked at it. <a href="legal.html">What an entry is, and what happens then</a></p>
+  <p class="quiet">If an entry contains something you hold the rights to, tell us here. You don't need an account. The entry is usually hidden until we have looked at it. <a href="legal.html">What an entry is, and what happens then</a></p>
   <div class="card">
     <label><span class="must">The game's ID</span> <input type="text" id="claim-title" maxlength="16" autocomplete="off" spellcheck="false" placeholder="16 letters and digits"></label>
     <label>The code of the report, if it is about one (optional) <input type="text" id="claim-code" maxlength="7" autocomplete="off" spellcheck="false" placeholder="Leave empty for the whole entry"></label>
@@ -88,7 +88,7 @@
   </div>
 </section>
 
-<div class="nothing" id="closed" hidden><h2>This site is closed</h2><p class="quiet">There is nothing to see here at the moment.</p></div>
+<div class="nothing" id="closed" hidden><h2>This site is closed</h2><p class="quiet">There's nothing here at the moment.</p></div>
 </main>
 
 <footer>

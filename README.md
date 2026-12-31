@@ -1,6 +1,6 @@
 # How well games run: the mirror
 
-A copy of the community database at <https://compat.feowlo.workers.dev>, for the times when that is down: <https://feowlo.github.io/game-reports>.
+A copy of the community-maintained database at <https://compat.feowlo.workers.dev>, for the times when that is down: <https://feowlo.github.io/game-reports>.
 Every hour it is made anew from what the server has; a game or a report that was removed there is removed here with it, and nothing of older copies is
 kept. New reports and the form for rights holders are only at the server.
 

@@ -80,3 +80,4 @@ footer a { color: var(--quiet); text-decoration: none; min-height: 2.75rem; alig
 }
 
 .text { max-width: 44rem; } main.text { max-width: 44rem; } .text h2:not(:first-child) { font-size: 1.25rem; margin-top: 2rem; } .text h3 { margin-top: 1.75rem; } .text p, .text ul { margin: .75rem 0; color: #d3d3da; } .text li { margin: .3rem 0; }
+#browse > .card { margin-bottom: 16px; }
